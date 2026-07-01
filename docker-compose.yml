@@ -1,0 +1,64 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - api-gateway
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    environment:
+      PRODUCTS_URL: http://products-service:3001
+      INVENTORY_URL: http://inventory-service:3002
+      ORDERS_URL: http://orders-service:3003
+    ports:
+      - "3000:3000"
+    depends_on:
+      - products-service
+      - inventory-service
+      - orders-service
+
+  products-service:
+    build:
+      context: .
+      dockerfile: services/products/Dockerfile
+    environment:
+      PORT: 3001
+      DB_PATH: /data/products_db.json
+    volumes:
+      - products-db:/data
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: services/inventory/Dockerfile
+    environment:
+      PORT: 3002
+      DB_PATH: /data/inventory_db.json
+    volumes:
+      - inventory-db:/data
+
+  orders-service:
+    build:
+      context: .
+      dockerfile: services/orders/Dockerfile
+    environment:
+      PORT: 3003
+      DB_PATH: /data/orders_db.json
+      PRODUCTS_URL: http://products-service:3001
+      INVENTORY_URL: http://inventory-service:3002
+    volumes:
+      - orders-db:/data
+    depends_on:
+      - products-service
+      - inventory-service
+
+volumes:
+  products-db:
+  inventory-db:
+  orders-db:
